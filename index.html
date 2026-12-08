@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cat vs Dog AI Classifier</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            text-align: center;
+            padding: 40px 15px;
+            color: #1e293b;
+        }
+        .container {
+            background: white;
+            max-width: 500px;
+            margin: auto;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px #00000015;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 20px;
+            font-size: 16px;
+        }
+        button:disabled {
+            opacity: 0.5;
+        }
+        img {
+            max-width: 100%;
+            max-height: 250px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        #result {
+            font-size: 22px;
+            font-weight: bold;
+        }
+        footer {
+            margin-top: 25px;
+            color: #64748b;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐱 Cat vs Dog 🐶</h1>
+        <h2>AI Image Classifier</h2>
+        <p>Upload a picture of a cat or dog and let
+           our AI model classify it.</p>
+
+        <input type="file" id="imageInput"
+               accept="image/jpeg,image/png,image/webp">
+
+        <div>
+            <img id="preview" alt="Image preview" hidden>
+        </div>
+
+        <button id="predictButton" onclick="classify()">
+            Classify Image
+        </button>
+
+        <p id="result" aria-live="polite"></p>
+
+        <footer>
+            SWE 4633 - Cloud Software Development<br>
+            Powered by TensorFlow, Flask and Microsoft Azure
+        </footer>
+    </div>
+
+    <script>
+        const input = document.getElementById("imageInput");
+        const preview = document.getElementById("preview");
+        const result = document.getElementById("result");
+        const button = document.getElementById("predictButton");
+
+        input.addEventListener("change", () => {
+            result.textContent = "";
+            preview.hidden = true;
+
+            if (input.files.length) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    preview.src = reader.result;
+                    preview.hidden = false;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        });
+
+        async function classify() {
+            if (!input.files.length) {
+                result.textContent = "Please select an image.";
+                return;
+            }
+
+            if (input.files[0].size > 5 * 1024 * 1024) {
+                result.textContent = "Image must be under 5 MB.";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("image", input.files[0]);
+
+            result.textContent = "Classifying image...";
+            button.disabled = true;
+
+            try {
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    result.textContent = data.error;
+                } else {
+                    result.textContent =
+                        "Prediction: " + data.label +
+                        " | Confidence: " + data.confidence + "%";
+                }
+            } catch (error) {
+                result.textContent =
+                    "Unable to connect to the AI service.";
+            } finally {
+                button.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
